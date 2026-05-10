@@ -3,5 +3,5 @@
     <Platform Name="x64" />
     <Platform Name="x86" />
   </Configurations>
-  <Project Path="TankProject.vcxproj" />
+  <Project Path="TankProject.vcxproj" Id="4cf8d2b5-45df-4735-8846-a479ee344bed" />
 </Solution>

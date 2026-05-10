@@ -133,6 +133,24 @@
   <ItemGroup>
     <ClCompile Include="Source.cpp" />
   </ItemGroup>
+  <ItemGroup>
+    <Image Include="data\a - Copy.bmp" />
+    <Image Include="data\a.bmp" />
+    <Image Include="data\b.bmp" />
+    <Image Include="data\bricks.bmp" />
+    <Image Include="data\bricks1.bmp" />
+    <Image Include="data\c.bmp" />
+    <Image Include="data\door.bmp" />
+    <Image Include="data\door1.bmp" />
+    <Image Include="data\grass.bmp" />
+    <Image Include="data\grass1.bmp" />
+    <Image Include="data\roof.bmp" />
+    <Image Include="data\roof1.bmp" />
+    <Image Include="data\sky.bmp" />
+    <Image Include="data\skytop.bmp" />
+    <Image Include="data\window.bmp" />
+    <Image Include="data\window1.bmp" />
+  </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets" />
   <Target Name="EnsureNuGetPackageBuildImports" BeforeTargets="PrepareForBuild">

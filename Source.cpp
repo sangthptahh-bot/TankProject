@@ -6,6 +6,9 @@
 #include <math.h>
 #include <vector>
 
+#define STB_IMAGE_IMPLEMENTATION
+#include "stb_image.h"
+
 using namespace std;
 
 // ======================================================
@@ -34,7 +37,75 @@ struct Bullet
 };
 
 vector<Bullet> bullets;
+GLuint groundTexture;
+GLuint skyTexture;
 
+GLuint loadTexture(const char* filename)
+{
+    GLuint texture;
+
+    glGenTextures(1, &texture);
+
+    glBindTexture(GL_TEXTURE_2D, texture);
+
+    glTexParameteri(
+        GL_TEXTURE_2D,
+        GL_TEXTURE_MIN_FILTER,
+        GL_LINEAR
+    );
+
+    glTexParameteri(
+        GL_TEXTURE_2D,
+        GL_TEXTURE_MAG_FILTER,
+        GL_LINEAR
+    );
+
+    stbi_set_flip_vertically_on_load(true);
+
+    int width;
+    int height;
+    int channels;
+
+    unsigned char* data =
+        stbi_load(
+            filename,
+            &width,
+            &height,
+            &channels,
+            0
+        );
+
+    if (!data)
+    {
+        printf("FAILED TO LOAD: %s\n", filename);
+    }
+
+    if (data)
+    {
+        GLenum format =
+            channels == 4 ?
+            GL_RGBA :
+            GL_RGB;
+
+        glTexImage2D(
+            GL_TEXTURE_2D,
+            0,
+            format,
+            width,
+            height,
+            0,
+            format,
+            GL_UNSIGNED_BYTE,
+            data
+        );
+
+
+    }
+
+    stbi_image_free(data);
+
+    return texture;
+}
 // ======================================================
 // HÀM VẼ CUBE
 // ======================================================
@@ -114,39 +185,30 @@ void drawCylinder(
 
 void drawGround()
 {
-    glColor3f(0.4f, 0.8f, 0.4f);
+    glBindTexture(
+        GL_TEXTURE_2D,
+        groundTexture
+    );
+
+    glColor3f(1, 1, 1);
 
     glBegin(GL_QUADS);
 
     glNormal3f(0, 1, 0);
 
+    glTexCoord2f(0, 0);
     glVertex3f(-50, 0, -50);
+
+    glTexCoord2f(40, 0);
     glVertex3f(50, 0, -50);
+
+    glTexCoord2f(40, 40);
     glVertex3f(50, 0, 50);
+
+    glTexCoord2f(0, 40);
     glVertex3f(-50, 0, 50);
 
     glEnd();
-
-    // GRID
-
-    glDisable(GL_LIGHTING);
-
-    glColor3f(0.2f, 0.6f, 0.2f);
-
-    glBegin(GL_LINES);
-
-    for (int i = -50; i <= 50; i++)
-    {
-        glVertex3f((float)i, 0.01f, -50);
-        glVertex3f((float)i, 0.01f, 50);
-
-        glVertex3f(-50, 0.01f, (float)i);
-        glVertex3f(50, 0.01f, (float)i);
-    }
-
-    glEnd();
-
-    glEnable(GL_LIGHTING);
 }
 
 // ======================================================
@@ -666,6 +728,63 @@ void drawBullets()
 
     glEnable(GL_LIGHTING);
 }
+void drawSky()
+{
+    glDisable(GL_LIGHTING);
+
+    glBindTexture(
+        GL_TEXTURE_2D,
+        skyTexture
+    );
+
+    glColor3f(1, 1, 1);
+
+    float size = 300.0f;
+
+    glPushMatrix();
+
+    glTranslatef(
+        tankX,
+        0,
+        tankZ
+    );
+
+    glBegin(GL_QUADS);
+
+    // BACK
+
+    glTexCoord2f(0, 0);
+    glVertex3f(-size, -5, -size);
+
+    glTexCoord2f(1, 0);
+    glVertex3f(size, -5, -size);
+
+    glTexCoord2f(1, 1);
+    glVertex3f(size, size, -size);
+
+    glTexCoord2f(0, 1);
+    glVertex3f(-size, size, -size);
+
+    // FRONT
+
+    glTexCoord2f(0, 0);
+    glVertex3f(-size, -5, size);
+
+    glTexCoord2f(1, 0);
+    glVertex3f(size, -5, size);
+
+    glTexCoord2f(1, 1);
+    glVertex3f(size, size, size);
+
+    glTexCoord2f(0, 1);
+    glVertex3f(-size, size, size);
+
+    glEnd();
+
+    glPopMatrix();
+
+    glEnable(GL_LIGHTING);
+}
 
 // ======================================================
 // DISPLAY
@@ -727,6 +846,8 @@ void display()
     glLightfv(GL_LIGHT0, GL_AMBIENT, ambient);
 
     glLightfv(GL_LIGHT0, GL_DIFFUSE, diffuse);
+
+    drawSky();
 
     drawGround();
 
@@ -865,6 +986,14 @@ void init()
     glEnable(GL_COLOR_MATERIAL);
 
     glEnable(GL_NORMALIZE);
+    glEnable(GL_TEXTURE_2D);
+
+
+    groundTexture =
+        loadTexture("data/grass.bmp");
+
+    skyTexture =
+        loadTexture("data/sky.bmp");
 }
 
 // ======================================================

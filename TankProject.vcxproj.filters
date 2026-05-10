@@ -22,4 +22,54 @@
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>
+  <ItemGroup>
+    <Image Include="data\b.bmp">
+      <Filter>Resource Files</Filter>
+    </Image>
+    <Image Include="data\c.bmp">
+      <Filter>Resource Files</Filter>
+    </Image>
+    <Image Include="data\a - Copy.bmp">
+      <Filter>Resource Files</Filter>
+    </Image>
+    <Image Include="data\window.bmp">
+      <Filter>Resource Files</Filter>
+    </Image>
+    <Image Include="data\door.bmp">
+      <Filter>Resource Files</Filter>
+    </Image>
+    <Image Include="data\bricks.bmp">
+      <Filter>Resource Files</Filter>
+    </Image>
+    <Image Include="data\roof.bmp">
+      <Filter>Resource Files</Filter>
+    </Image>
+    <Image Include="data\grass.bmp">
+      <Filter>Resource Files</Filter>
+    </Image>
+    <Image Include="data\a.bmp">
+      <Filter>Resource Files</Filter>
+    </Image>
+    <Image Include="data\skytop.bmp">
+      <Filter>Resource Files</Filter>
+    </Image>
+    <Image Include="data\bricks1.bmp">
+      <Filter>Resource Files</Filter>
+    </Image>
+    <Image Include="data\door1.bmp">
+      <Filter>Resource Files</Filter>
+    </Image>
+    <Image Include="data\grass1.bmp">
+      <Filter>Resource Files</Filter>
+    </Image>
+    <Image Include="data\roof1.bmp">
+      <Filter>Resource Files</Filter>
+    </Image>
+    <Image Include="data\sky.bmp">
+      <Filter>Resource Files</Filter>
+    </Image>
+    <Image Include="data\window1.bmp">
+      <Filter>Resource Files</Filter>
+    </Image>
+  </ItemGroup>
 </Project>
