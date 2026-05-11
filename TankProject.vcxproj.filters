@@ -71,5 +71,8 @@
     <Image Include="data\window1.bmp">
       <Filter>Resource Files</Filter>
     </Image>
+    <Image Include="data\metaltank.bmp">
+      <Filter>Resource Files</Filter>
+    </Image>
   </ItemGroup>
 </Project>

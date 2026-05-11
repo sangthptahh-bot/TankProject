@@ -144,6 +144,7 @@
     <Image Include="data\door1.bmp" />
     <Image Include="data\grass.bmp" />
     <Image Include="data\grass1.bmp" />
+    <Image Include="data\metaltank.bmp" />
     <Image Include="data\roof.bmp" />
     <Image Include="data\roof1.bmp" />
     <Image Include="data\sky.bmp" />

@@ -5,6 +5,8 @@
 #include <GL/freeglut.h>
 #include <math.h>
 #include <vector>
+#include <stdlib.h>
+#include <time.h>
 
 #define STB_IMAGE_IMPLEMENTATION
 #include "stb_image.h"
@@ -22,6 +24,18 @@ float tankAngle = 0.0f;
 
 float turretAngle = 0.0f;
 float cannonAngle = 0.0f;
+// =====================================
+// TARGET
+// =====================================
+
+float targetX = 15.0f;
+float targetZ = -10.0f;
+
+float targetRadius = 1.2f;
+
+int score = 0;
+
+bool firstPerson = false;
 
 // ======================================================
 // ĐẠN
@@ -34,6 +48,12 @@ struct Bullet
     float dx, dy, dz;
 
     bool active;
+
+    float life;
+
+    float size;
+
+    bool explosionParticle;
 };
 
 vector<Bullet> bullets;
@@ -209,6 +229,67 @@ void drawGround()
     glVertex3f(-50, 0, 50);
 
     glEnd();
+}
+// ======================================================
+// TARGET
+// ======================================================
+
+void drawTarget()
+{
+    glPushMatrix();
+
+    glTranslatef(targetX, 2.5f, targetZ);
+
+    glRotatef(90, 0, 0, 1);
+
+    GLUquadric* quad =
+        gluNewQuadric();
+
+    // =========================
+    // VÒNG NGOÀI
+    // =========================
+
+    glColor3f(1, 0, 0);
+
+    gluDisk(
+        quad,
+        0.0f,
+        1.2f,
+        40,
+        1
+    );
+
+    // =========================
+    // VÒNG GIỮA
+    // =========================
+
+    glColor3f(1, 1, 1);
+
+    gluDisk(
+        quad,
+        0.0f,
+        0.8f,
+        40,
+        1
+    );
+
+    // =========================
+    // HỒNG TÂM
+    // =========================
+
+    glColor3f(1, 0, 0);
+
+    gluDisk(
+        quad,
+        0.0f,
+        0.35f,
+        40,
+        1
+    );
+
+    gluDeleteQuadric(quad);
+
+    glPopMatrix();
 }
 
 // ======================================================
@@ -552,6 +633,10 @@ void drawTank()
 
     glRotatef(tankAngle, 0, 1, 0);
 
+    if (firstPerson)
+    {
+        return;
+    }
     drawTracks();
 
     drawWheels();
@@ -565,6 +650,8 @@ void drawTank()
     drawAntenna();
 
     glPopMatrix();
+
+    
 }
 
 // ======================================================
@@ -648,7 +735,25 @@ void shootBullet()
 
     b.active = true;
 
+    b.life = 1.0f;
+
+    b.size = 0.22f;
+
+    b.explosionParticle = false;
+
     bullets.push_back(b);
+}
+// ======================================================
+// MOVE TARGET
+// ======================================================
+
+void moveTarget()
+{
+    targetX =
+        (rand() % 80) - 40;
+
+    targetZ =
+        (rand() % 80) - 40;
 }
 // ======================================================
 // UPDATE ĐẠN
@@ -668,8 +773,78 @@ void updateBullets()
 
             bullets[i].dy -= 0.004f;
 
-            if (bullets[i].y < 0)
+            bullets[i].life -= 0.01f;
+
+            if (bullets[i].life <= 0)
             {
+                bullets[i].active = false;
+            }
+            // =====================================
+            // COLLISION WITH TARGET
+            // =====================================
+
+            float dx =
+                bullets[i].x - targetX;
+
+            float dz =
+                bullets[i].z - targetZ;
+
+            float distance =
+                sqrt(dx * dx + dz * dz);
+
+            if (
+                distance < targetRadius &&
+                bullets[i].y > 1.5f &&
+                bullets[i].y < 3.5f
+                )
+            {
+                bullets[i].active = false;
+
+                score++;
+
+                printf(
+                    "TARGET HIT! SCORE: %d\n",
+                    score
+                );
+
+                moveTarget();
+            }
+
+            if (
+                bullets[i].y < 0 &&
+                !bullets[i].explosionParticle
+                )
+            {
+                // FLASH EXPLOSION
+
+                for (int k = 0; k < 15; k++)
+                {
+                    Bullet e;
+
+                    e.x = bullets[i].x;
+                    e.y = 0.1f;
+                    e.z = bullets[i].z;
+
+                    e.dx =
+                        (rand() % 100 - 50) / 300.0f;
+
+                    e.dy =
+                        (rand() % 100) / 250.0f;
+
+                    e.dz =
+                        (rand() % 100 - 50) / 300.0f;
+
+                    e.active = true;
+
+                    e.life = 0.5f;
+
+                    e.size = 0.08f;
+
+                    e.explosionParticle = true;
+
+                    bullets.push_back(e);
+                }
+
                 bullets[i].active = false;
             }
         }
@@ -686,44 +861,124 @@ void drawBullets()
 
     for (int i = 0; i < bullets.size(); i++)
     {
-        if (bullets[i].active)
-        {
-            // ĐẠN
+        if (!bullets[i].active)
+            continue;
 
-            glColor3f(1, 0.6f, 0);
+        // =====================================
+        // TRAIL SMOKE
+        // =====================================
+
+        for (int t = 1; t <= 8; t++)
+        {
+            float px =
+                bullets[i].x -
+                bullets[i].dx * t * 1.5f;
+
+            float py =
+                bullets[i].y -
+                bullets[i].dy * t * 1.5f;
+
+            float pz =
+                bullets[i].z -
+                bullets[i].dz * t * 1.5f;
+
+            float alpha =
+                1.0f - t / 8.0f;
+
+            glColor4f(
+                0.3f,
+                0.3f,
+                0.3f,
+                alpha
+            );
 
             glPushMatrix();
 
-            glTranslatef(
-                bullets[i].x,
-                bullets[i].y,
-                bullets[i].z
-            );
+            glTranslatef(px, py, pz);
 
-            glutSolidSphere(0.18f, 16, 16);
+            glutSolidSphere(
+                0.08f * alpha,
+                8,
+                8
+            );
 
             glPopMatrix();
-
-            // TRAIL
-
-            glColor3f(1, 1, 0);
-
-            glBegin(GL_LINES);
-
-            glVertex3f(
-                bullets[i].x,
-                bullets[i].y,
-                bullets[i].z
-            );
-
-            glVertex3f(
-                bullets[i].x - bullets[i].dx * 2,
-                bullets[i].y - bullets[i].dy * 2,
-                bullets[i].z - bullets[i].dz * 2
-            );
-
-            glEnd();
         }
+
+        // =====================================
+        // FIRE GLOW
+        // =====================================
+
+        glColor3f(1.0f, 0.5f, 0.0f);
+
+        glPushMatrix();
+
+        glTranslatef(
+            bullets[i].x,
+            bullets[i].y,
+            bullets[i].z
+        );
+
+        glutSolidSphere(
+            bullets[i].size * 1.8f,
+            16,
+            16
+        );
+
+        glPopMatrix();
+
+        // =====================================
+        // CORE BULLET
+        // =====================================
+
+        glColor3f(1.0f, 1.0f, 0.2f);
+
+        glPushMatrix();
+
+        glTranslatef(
+            bullets[i].x,
+            bullets[i].y,
+            bullets[i].z
+        );
+
+        glutSolidSphere(
+            bullets[i].size,
+            20,
+            20
+        );
+
+        glPopMatrix();
+
+        // =====================================
+        // TRAIL LINE
+        // =====================================
+
+        glLineWidth(3);
+
+        glBegin(GL_LINES);
+
+        glColor3f(1, 0.7f, 0);
+
+        glVertex3f(
+            bullets[i].x,
+            bullets[i].y,
+            bullets[i].z
+        );
+
+        glColor3f(1, 0, 0);
+
+        glVertex3f(
+            bullets[i].x -
+            bullets[i].dx * 4,
+
+            bullets[i].y -
+            bullets[i].dy * 4,
+
+            bullets[i].z -
+            bullets[i].dz * 4
+        );
+
+        glEnd();
     }
 
     glEnable(GL_LIGHTING);
@@ -787,6 +1042,265 @@ void drawSky()
 }
 
 // ======================================================
+// CROSSHAIR
+// ======================================================
+
+void drawCrosshair()
+{
+    // =====================================
+    // CHUYỂN SANG 2D
+    // =====================================
+
+    glMatrixMode(GL_PROJECTION);
+
+    glPushMatrix();
+
+    glLoadIdentity();
+
+    gluOrtho2D(0, 1400, 0, 800);
+
+    glMatrixMode(GL_MODELVIEW);
+
+    glPushMatrix();
+
+    glLoadIdentity();
+
+    // =====================================
+    // TẮT LIGHTING
+    // =====================================
+
+    glDisable(GL_LIGHTING);
+
+    // =====================================
+    // DẤU CỘNG
+    // =====================================
+
+    glColor3f(1, 0, 0);
+
+    int cx = 700;
+    int cy = 400;
+
+    glLineWidth(2);
+
+    glBegin(GL_LINES);
+
+    // ngang
+
+    glVertex2f(cx - 15, cy);
+    glVertex2f(cx + 15, cy);
+
+    // dọc
+
+    glVertex2f(cx, cy - 15);
+    glVertex2f(cx, cy + 15);
+
+    glEnd();
+
+    // =====================================
+    // BẬT LẠI
+    // =====================================
+
+    glEnable(GL_LIGHTING);
+
+    // =====================================
+    // RESTORE MATRIX
+    // =====================================
+
+    glPopMatrix();
+
+    glMatrixMode(GL_PROJECTION);
+
+    glPopMatrix();
+
+    glMatrixMode(GL_MODELVIEW);
+}
+// ======================================================
+// MINIMAP
+// ======================================================
+
+// ======================================================
+// MINIMAP
+// ======================================================
+
+void drawMiniMap()
+{
+    // =====================================
+    // LƯU MATRIX
+    // =====================================
+
+    glMatrixMode(GL_PROJECTION);
+
+    glPushMatrix();
+
+    glLoadIdentity();
+
+    // LẤY SIZE WINDOW THẬT
+    int width =
+        glutGet(GLUT_WINDOW_WIDTH);
+
+    int height =
+        glutGet(GLUT_WINDOW_HEIGHT);
+
+    gluOrtho2D(0, width, 0, height);
+
+    glMatrixMode(GL_MODELVIEW);
+
+    glPushMatrix();
+
+    glLoadIdentity();
+
+    // =====================================
+    // TẮT 3D
+    // =====================================
+
+    glDisable(GL_LIGHTING);
+
+    glDisable(GL_DEPTH_TEST);
+
+    // =====================================
+    // VỊ TRÍ MAP
+    // =====================================
+
+    int mapSize = 220;
+
+    int mapX = width - mapSize - 20;
+
+    int mapY = height - mapSize - 20;
+
+    // =====================================
+    // NỀN
+    // =====================================
+
+    glColor3f(0.05f, 0.05f, 0.05f);
+
+    glBegin(GL_QUADS);
+
+    glVertex2f(mapX, mapY);
+
+    glVertex2f(mapX + mapSize, mapY);
+
+    glVertex2f(mapX + mapSize, mapY + mapSize);
+
+    glVertex2f(mapX, mapY + mapSize);
+
+    glEnd();
+
+    // =====================================
+    // VIỀN
+    // =====================================
+
+    glColor3f(1, 1, 1);
+
+    glLineWidth(2);
+
+    glBegin(GL_LINE_LOOP);
+
+    glVertex2f(mapX, mapY);
+
+    glVertex2f(mapX + mapSize, mapY);
+
+    glVertex2f(mapX + mapSize, mapY + mapSize);
+
+    glVertex2f(mapX, mapY + mapSize);
+
+    glEnd();
+
+    // =====================================
+    // WORLD -> MAP
+    // =====================================
+
+    float scale = mapSize / 100.0f;
+
+    // =====================================
+    // XE TĂNG
+    // =====================================
+
+    float tankMapX =
+        mapX + mapSize / 2 + tankX * scale;
+
+    float tankMapY =
+        mapY + mapSize / 2 + tankZ * scale;
+
+    glColor3f(0, 1, 0);
+
+    glPointSize(10);
+
+    glBegin(GL_POINTS);
+
+    glVertex2f(
+        tankMapX,
+        tankMapY
+    );
+
+    glEnd();
+
+    // =====================================
+    // HƯỚNG XE
+    // =====================================
+
+    float rad =
+        tankAngle * 3.14159f / 180.0f;
+
+    float dirX =
+        cos(rad) * 15;
+
+    float dirY =
+        -sin(rad) * 15;
+
+    glBegin(GL_LINES);
+
+    glVertex2f(
+        tankMapX,
+        tankMapY
+    );
+
+    glVertex2f(
+        tankMapX + dirX,
+        tankMapY + dirY
+    );
+
+    glEnd();
+
+    // =====================================
+    // TARGET
+    // =====================================
+
+    float targetMapX =
+        mapX + mapSize / 2 + targetX * scale;
+
+    float targetMapY =
+        mapY + mapSize / 2 + targetZ * scale;
+
+    glColor3f(1, 0, 0);
+
+    glPointSize(12);
+
+    glBegin(GL_POINTS);
+
+    glVertex2f(
+        targetMapX,
+        targetMapY
+    );
+
+    glEnd();
+
+    // =====================================
+    // RESTORE
+    // =====================================
+
+    glEnable(GL_DEPTH_TEST);
+
+    glEnable(GL_LIGHTING);
+
+    glPopMatrix();
+
+    glMatrixMode(GL_PROJECTION);
+
+    glPopMatrix();
+
+    glMatrixMode(GL_MODELVIEW);
+}
+// ======================================================
 // DISPLAY
 // ======================================================
 
@@ -801,19 +1315,104 @@ void display()
 
     // CAMERA
 
-    gluLookAt(
-        tankX + 18,
-        14,
-        tankZ + 18,
+    float rad =
+        tankAngle * 3.14159f / 180.0f;
 
-        tankX,
-        1,
-        tankZ,
+    if (!firstPerson)
+    {
+        // =====================================
+        // THIRD PERSON
+        // =====================================
 
-        0,
-        1,
-        0
-    );
+        gluLookAt(
+            tankX + 18,
+            14,
+            tankZ + 18,
+
+            tankX,
+            1,
+            tankZ,
+
+            0,
+            1,
+            0
+        );
+    }
+    else
+    {
+        // =====================================
+   // FPS THEO THÁP PHÁO
+   // =====================================
+
+        float tankRad =
+            tankAngle * 3.14159f / 180.0f;
+
+        float turretRad =
+            turretAngle * 3.14159f / 180.0f;
+
+        float cannonRad =
+            cannonAngle * 3.14159f / 180.0f;
+
+        // =====================================
+        // GÓC CUỐI
+        // =====================================
+
+        float finalYaw =
+            tankRad + turretRad;
+
+        // =====================================
+        // VỊ TRÍ CAMERA
+        // =====================================
+
+        float eyeX =
+            tankX + cos(finalYaw) * 0.8f;
+
+        float eyeY =
+            2.6f;
+
+        float eyeZ =
+            tankZ - sin(finalYaw) * 0.8f;
+
+        // =====================================
+        // VECTOR HƯỚNG NHÌN
+        // =====================================
+
+        float dirX =
+            cos(finalYaw) * cos(cannonRad);
+
+        float dirY =
+            sin(cannonRad);
+
+        float dirZ =
+            -sin(finalYaw) * cos(cannonRad);
+
+        // =====================================
+        // ĐIỂM NHÌN
+        // =====================================
+
+        float centerX =
+            eyeX + dirX * 20.0f;
+
+        float centerY =
+            2.6f + dirY * 20.0f;
+
+        float centerZ =
+            eyeZ + dirZ * 20.0f;
+
+        gluLookAt(
+            eyeX,
+            eyeY,
+            eyeZ,
+
+            centerX,
+            centerY,
+            centerZ,
+
+            0,
+            1,
+            0
+        );
+    }
 
     // LIGHT
 
@@ -851,9 +1450,18 @@ void display()
 
     drawGround();
 
+    drawTarget();
+
     drawTank();
 
     drawBullets();
+
+    if (firstPerson)
+    {
+        drawCrosshair();
+    }
+
+    drawMiniMap();
 
     glutSwapBuffers();
 }
@@ -901,7 +1509,13 @@ void keyboard(unsigned char key, int x, int y)
         shootBullet();
 
         break;
+    case 'q':
+
+        firstPerson = !firstPerson;
+
+        break;
     }
+
 
     glutPostRedisplay();
 }
@@ -1038,6 +1652,8 @@ int main(int argc, char** argv)
     glutInitWindowSize(1400, 800);
 
     glutCreateWindow("Cartoon Tank");
+
+    srand(time(0));
 
     init();
 
