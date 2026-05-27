@@ -1,21 +1,17 @@
-// ======================================================
-// CARTOON TANK - OPENGL FREEGLUT
-// ======================================================
 
-#include <GL/freeglut.h>
+#include <GL/glut.h>
 #include <math.h>
 #include <vector>
 #include <stdlib.h>
 #include <time.h>
+#include <stdio.h>
 
 #define STB_IMAGE_IMPLEMENTATION
 #include "stb_image.h"
 
 using namespace std;
 
-// ======================================================
-// BIẾN TOÀN CỤC
-// ======================================================
+
 
 float tankX = 0.0f;
 float tankZ = 0.0f;
@@ -24,22 +20,25 @@ float tankAngle = 0.0f;
 
 float turretAngle = 0.0f;
 float cannonAngle = 0.0f;
-// =====================================
-// TARGET
-// =====================================
 
-float targetX = 15.0f;
-float targetZ = -10.0f;
 
-float targetRadius = 1.2f;
 
-int score = 0;
+float cameraYaw = 45.0f;
+
+float cameraPitch = 25.0f;
+
+float cameraDistance = 18.0f;
+
+bool leftMouseDown = false;
+
+bool rightMouseDown = false;
+
+int lastMouseX = 0;
+
+int lastMouseY = 0;
 
 bool firstPerson = false;
 
-// ======================================================
-// ĐẠN
-// ======================================================
 
 struct Bullet
 {
@@ -126,10 +125,7 @@ GLuint loadTexture(const char* filename)
 
     return texture;
 }
-// ======================================================
-// HÀM VẼ CUBE
-// ======================================================
-
+// hàm vẽ khối hình hộp
 void drawBox(
     float x,
     float y,
@@ -155,9 +151,7 @@ void drawBox(
     glPopMatrix();
 }
 
-// ======================================================
-// HÀM VẼ CYLINDER
-// ======================================================
+// hàm vẽ hình trụ cho tháp pháo và nòng súng
 
 void drawCylinder(
     float x,
@@ -199,11 +193,7 @@ void drawCylinder(
     glPopMatrix();
 }
 
-// ======================================================
-// GROUND
-// ======================================================
-
-void drawGround()
+void drawGround()  // vẽ mặt đất
 {
     glBindTexture(
         GL_TEXTURE_2D,
@@ -230,71 +220,8 @@ void drawGround()
 
     glEnd();
 }
-// ======================================================
-// TARGET
-// ======================================================
 
-void drawTarget()
-{
-    glPushMatrix();
-
-    glTranslatef(targetX, 2.5f, targetZ);
-
-    glRotatef(90, 0, 0, 1);
-
-    GLUquadric* quad =
-        gluNewQuadric();
-
-    // =========================
-    // VÒNG NGOÀI
-    // =========================
-
-    glColor3f(1, 0, 0);
-
-    gluDisk(
-        quad,
-        0.0f,
-        1.2f,
-        40,
-        1
-    );
-
-    // =========================
-    // VÒNG GIỮA
-    // =========================
-
-    glColor3f(1, 1, 1);
-
-    gluDisk(
-        quad,
-        0.0f,
-        0.8f,
-        40,
-        1
-    );
-
-    // =========================
-    // HỒNG TÂM
-    // =========================
-
-    glColor3f(1, 0, 0);
-
-    gluDisk(
-        quad,
-        0.0f,
-        0.35f,
-        40,
-        1
-    );
-
-    gluDeleteQuadric(quad);
-
-    glPopMatrix();
-}
-
-// ======================================================
 // THÂN XE
-// ======================================================
 
 void drawBody()
 {
@@ -358,9 +285,7 @@ void drawBody()
     }
 }
 
-// ======================================================
 // BÁNH XE
-// ======================================================
 
 void drawWheel(float x, float z)
 {
@@ -373,9 +298,7 @@ void drawWheel(float x, float z)
     GLUquadric* quad =
         gluNewQuadric();
 
-    // =================================
     // LỐP NGOÀI
-    // =================================
 
     glColor3f(0.08f, 0.08f, 0.08f);
 
@@ -398,9 +321,7 @@ void drawWheel(float x, float z)
         1
     );
 
-    // =================================
     // MẶT SAU
-    // =================================
 
     glTranslatef(0, 0, 0.35f);
 
@@ -412,9 +333,7 @@ void drawWheel(float x, float z)
         1
     );
 
-    // =================================
     // TÂM BÁNH
-    // =================================
 
     glTranslatef(0, 0, -0.18f);
 
@@ -426,9 +345,7 @@ void drawWheel(float x, float z)
         20
     );
 
-    // =================================
     // TRỤC
-    // =================================
 
     glColor3f(0.1f, 0.1f, 0.1f);
 
@@ -443,13 +360,10 @@ void drawWheel(float x, float z)
     glPopMatrix();
 }
 
-// ======================================================
-// TRACKS
-// ======================================================
 
-void drawTracks()
+void drawTracks()  // 2 dải xich cảu xe tăng
 {
-    // TRACK LEFT
+    // xích trái
 
     drawBox(
         0,
@@ -463,7 +377,7 @@ void drawTracks()
         0.15f
     );
 
-    // TRACK RIGHT
+    // xích phải 
 
     drawBox(
         0,
@@ -478,20 +392,51 @@ void drawTracks()
     );
 }
 
-// ======================================================
-// HỆ THỐNG BÁNH
-// ======================================================
+// rãnh xích
+void drawTrackDetails()
+{
+    for (int i = -3; i <= 3; i++)
+    {
+        // Rãnh xích  trái
+        drawBox(
+            i * 0.9f,
+            -0.15f,
+            -1.6f,
+            0.12f,
+            1.05f,
+            0.78f,
+            0.03f,
+            0.03f,
+            0.03f
+        );
+
+        // Rãnh xích  phải
+        drawBox(
+            i * 0.9f,
+            -0.15f,
+            1.6f,
+            0.12f,
+            1.05f,
+            0.78f,
+            0.03f,
+            0.03f,
+            0.03f
+        );
+    }
+}
+
+// bánh xe 
 
 void drawWheels()
 {
-    // LEFT
+    // trái
 
     for (int i = -2; i <= 2; i++)
     {
         drawWheel(i * 1.1f, -1.6f);
     }
 
-    // RIGHT
+    // phải
 
     for (int i = -2; i <= 2; i++)
     {
@@ -499,9 +444,7 @@ void drawWheels()
     }
 }
 
-// ======================================================
 // THÁP PHÁO
-// ======================================================
 
 void drawTurret()
 {
@@ -555,9 +498,8 @@ void drawTurret()
     glPopMatrix();
 }
 
-// ======================================================
+
 // NÒNG PHÁO
-// ======================================================
 
 void drawCannon()
 {
@@ -602,10 +544,7 @@ void drawCannon()
     glPopMatrix();
 }
 
-// ======================================================
-// ANTENNA
-// ======================================================
-
+// ăng ten 
 void drawAntenna()
 {
     drawCylinder(
@@ -621,9 +560,7 @@ void drawAntenna()
     );
 }
 
-// ======================================================
-// XE TĂNG
-// ======================================================
+// tổng hợp vẽ xe tăng
 
 void drawTank()
 {
@@ -633,38 +570,35 @@ void drawTank()
 
     glRotatef(tankAngle, 0, 1, 0);
 
-    if (firstPerson)
+    // Nếu đang ở góc nhìn thứ nhất thì không vẽ xe tăng,
+    // nhưng vẫn phải glPopMatrix() trước khi thoát hàm.
+    if (!firstPerson)
     {
-        return;
+        drawTracks();
+
+        drawTrackDetails();
+
+        drawWheels();
+
+        drawBody();
+
+        drawTurret();
+
+        drawCannon();
+
+        drawAntenna();
     }
-    drawTracks();
-
-    drawWheels();
-
-    drawBody();
-
-    drawTurret();
-
-    drawCannon();
-
-    drawAntenna();
 
     glPopMatrix();
-
-    
 }
 
-// ======================================================
-// BẮN ĐẠN
-// ======================================================
+// BẮN ĐẠN ( tạo một viên đạn mới )
 
 void shootBullet()
 {
     Bullet b;
 
-    // =====================================
     // DEGREE -> RADIAN
-    // =====================================
 
     float tankRad =
         tankAngle * 3.14159f / 180.0f;
@@ -675,16 +609,11 @@ void shootBullet()
     float cannonRad =
         cannonAngle * 3.14159f / 180.0f;
 
-    // =====================================
     // GÓC CUỐI
-    // =====================================
-
     float finalYaw =
         tankRad + turretRad;
 
-    // =====================================
     // VECTOR HƯỚNG
-    // =====================================
 
     float dirX =
         cos(finalYaw) * cos(cannonRad);
@@ -695,9 +624,7 @@ void shootBullet()
     float dirZ =
         -sin(finalYaw) * cos(cannonRad);
 
-    // =====================================
     // VỊ TRÍ GỐC NÒNG
-    // =====================================
 
     float cannonBaseX =
         tankX + cos(finalYaw) * 1.6f;
@@ -708,9 +635,7 @@ void shootBullet()
     float cannonBaseZ =
         tankZ - sin(finalYaw) * 1.6f;
 
-    // =====================================
     // ĐẦU NÒNG
-    // =====================================
 
     float cannonLength = 4.8f;
 
@@ -723,9 +648,7 @@ void shootBullet()
     b.z =
         cannonBaseZ + dirZ * cannonLength;
 
-    // =====================================
     // VẬN TỐC
-    // =====================================
 
     float speed = 0.7f;
 
@@ -743,21 +666,7 @@ void shootBullet()
 
     bullets.push_back(b);
 }
-// ======================================================
-// MOVE TARGET
-// ======================================================
-
-void moveTarget()
-{
-    targetX =
-        (rand() % 80) - 40;
-
-    targetZ =
-        (rand() % 80) - 40;
-}
-// ======================================================
 // UPDATE ĐẠN
-// ======================================================
 
 void updateBullets()
 {
@@ -771,7 +680,7 @@ void updateBullets()
 
             bullets[i].z += bullets[i].dz;
 
-            bullets[i].dy -= 0.004f;
+            bullets[i].dy -= 0.004f;  //
 
             bullets[i].life -= 0.01f;
 
@@ -779,43 +688,13 @@ void updateBullets()
             {
                 bullets[i].active = false;
             }
-            // =====================================
-            // COLLISION WITH TARGET
-            // =====================================
-
-            float dx =
-                bullets[i].x - targetX;
-
-            float dz =
-                bullets[i].z - targetZ;
-
-            float distance =
-                sqrt(dx * dx + dz * dz);
-
-            if (
-                distance < targetRadius &&
-                bullets[i].y > 1.5f &&
-                bullets[i].y < 3.5f
-                )
-            {
-                bullets[i].active = false;
-
-                score++;
-
-                printf(
-                    "TARGET HIT! SCORE: %d\n",
-                    score
-                );
-
-                moveTarget();
-            }
 
             if (
                 bullets[i].y < 0 &&
                 !bullets[i].explosionParticle
                 )
             {
-                // FLASH EXPLOSION
+                // hiệu ứng nổ
 
                 for (int k = 0; k < 15; k++)
                 {
@@ -850,10 +729,7 @@ void updateBullets()
         }
     }
 }
-
-// ======================================================
 // DRAW BULLETS
-// ======================================================
 
 void drawBullets()
 {
@@ -864,9 +740,7 @@ void drawBullets()
         if (!bullets[i].active)
             continue;
 
-        // =====================================
-        // TRAIL SMOKE
-        // =====================================
+
 
         for (int t = 1; t <= 8; t++)
         {
@@ -888,7 +762,7 @@ void drawBullets()
             glColor4f(
                 0.3f,
                 0.3f,
-                0.3f,
+                0.f,
                 alpha
             );
 
@@ -905,11 +779,9 @@ void drawBullets()
             glPopMatrix();
         }
 
-        // =====================================
-        // FIRE GLOW
-        // =====================================
 
-        glColor3f(1.0f, 0.5f, 0.0f);
+
+        glColor3f(0.05f, 0.05f, 0.05f);
 
         glPushMatrix();
 
@@ -927,11 +799,9 @@ void drawBullets()
 
         glPopMatrix();
 
-        // =====================================
-        // CORE BULLET
-        // =====================================
 
-        glColor3f(1.0f, 1.0f, 0.2f);
+        // vẽ viên đạn
+        glColor3f(0.05f, 0.05f, 0.05f);
 
         glPushMatrix();
 
@@ -949,10 +819,7 @@ void drawBullets()
 
         glPopMatrix();
 
-        // =====================================
-        // TRAIL LINE
-        // =====================================
-
+        // vệt đạn
         glLineWidth(3);
 
         glBegin(GL_LINES);
@@ -983,7 +850,8 @@ void drawBullets()
 
     glEnable(GL_LIGHTING);
 }
-void drawSky()
+
+void drawSky()  // vex bầu trời
 {
     glDisable(GL_LIGHTING);
 
@@ -1041,15 +909,11 @@ void drawSky()
     glEnable(GL_LIGHTING);
 }
 
-// ======================================================
 // CROSSHAIR
-// ======================================================
 
 void drawCrosshair()
 {
-    // =====================================
     // CHUYỂN SANG 2D
-    // =====================================
 
     glMatrixMode(GL_PROJECTION);
 
@@ -1065,15 +929,12 @@ void drawCrosshair()
 
     glLoadIdentity();
 
-    // =====================================
     // TẮT LIGHTING
-    // =====================================
 
     glDisable(GL_LIGHTING);
 
-    // =====================================
     // DẤU CỘNG
-    // =====================================
+
 
     glColor3f(1, 0, 0);
 
@@ -1096,15 +957,10 @@ void drawCrosshair()
 
     glEnd();
 
-    // =====================================
-    // BẬT LẠI
-    // =====================================
 
     glEnable(GL_LIGHTING);
 
-    // =====================================
     // RESTORE MATRIX
-    // =====================================
 
     glPopMatrix();
 
@@ -1114,195 +970,8 @@ void drawCrosshair()
 
     glMatrixMode(GL_MODELVIEW);
 }
-// ======================================================
-// MINIMAP
-// ======================================================
 
-// ======================================================
-// MINIMAP
-// ======================================================
-
-void drawMiniMap()
-{
-    // =====================================
-    // LƯU MATRIX
-    // =====================================
-
-    glMatrixMode(GL_PROJECTION);
-
-    glPushMatrix();
-
-    glLoadIdentity();
-
-    // LẤY SIZE WINDOW THẬT
-    int width =
-        glutGet(GLUT_WINDOW_WIDTH);
-
-    int height =
-        glutGet(GLUT_WINDOW_HEIGHT);
-
-    gluOrtho2D(0, width, 0, height);
-
-    glMatrixMode(GL_MODELVIEW);
-
-    glPushMatrix();
-
-    glLoadIdentity();
-
-    // =====================================
-    // TẮT 3D
-    // =====================================
-
-    glDisable(GL_LIGHTING);
-
-    glDisable(GL_DEPTH_TEST);
-
-    // =====================================
-    // VỊ TRÍ MAP
-    // =====================================
-
-    int mapSize = 220;
-
-    int mapX = width - mapSize - 20;
-
-    int mapY = height - mapSize - 20;
-
-    // =====================================
-    // NỀN
-    // =====================================
-
-    glColor3f(0.05f, 0.05f, 0.05f);
-
-    glBegin(GL_QUADS);
-
-    glVertex2f(mapX, mapY);
-
-    glVertex2f(mapX + mapSize, mapY);
-
-    glVertex2f(mapX + mapSize, mapY + mapSize);
-
-    glVertex2f(mapX, mapY + mapSize);
-
-    glEnd();
-
-    // =====================================
-    // VIỀN
-    // =====================================
-
-    glColor3f(1, 1, 1);
-
-    glLineWidth(2);
-
-    glBegin(GL_LINE_LOOP);
-
-    glVertex2f(mapX, mapY);
-
-    glVertex2f(mapX + mapSize, mapY);
-
-    glVertex2f(mapX + mapSize, mapY + mapSize);
-
-    glVertex2f(mapX, mapY + mapSize);
-
-    glEnd();
-
-    // =====================================
-    // WORLD -> MAP
-    // =====================================
-
-    float scale = mapSize / 100.0f;
-
-    // =====================================
-    // XE TĂNG
-    // =====================================
-
-    float tankMapX =
-        mapX + mapSize / 2 + tankX * scale;
-
-    float tankMapY =
-        mapY + mapSize / 2 + tankZ * scale;
-
-    glColor3f(0, 1, 0);
-
-    glPointSize(10);
-
-    glBegin(GL_POINTS);
-
-    glVertex2f(
-        tankMapX,
-        tankMapY
-    );
-
-    glEnd();
-
-    // =====================================
-    // HƯỚNG XE
-    // =====================================
-
-    float rad =
-        tankAngle * 3.14159f / 180.0f;
-
-    float dirX =
-        cos(rad) * 15;
-
-    float dirY =
-        -sin(rad) * 15;
-
-    glBegin(GL_LINES);
-
-    glVertex2f(
-        tankMapX,
-        tankMapY
-    );
-
-    glVertex2f(
-        tankMapX + dirX,
-        tankMapY + dirY
-    );
-
-    glEnd();
-
-    // =====================================
-    // TARGET
-    // =====================================
-
-    float targetMapX =
-        mapX + mapSize / 2 + targetX * scale;
-
-    float targetMapY =
-        mapY + mapSize / 2 + targetZ * scale;
-
-    glColor3f(1, 0, 0);
-
-    glPointSize(12);
-
-    glBegin(GL_POINTS);
-
-    glVertex2f(
-        targetMapX,
-        targetMapY
-    );
-
-    glEnd();
-
-    // =====================================
-    // RESTORE
-    // =====================================
-
-    glEnable(GL_DEPTH_TEST);
-
-    glEnable(GL_LIGHTING);
-
-    glPopMatrix();
-
-    glMatrixMode(GL_PROJECTION);
-
-    glPopMatrix();
-
-    glMatrixMode(GL_MODELVIEW);
-}
-// ======================================================
 // DISPLAY
-// ======================================================
 
 void display()
 {
@@ -1320,17 +989,36 @@ void display()
 
     if (!firstPerson)
     {
-        // =====================================
-        // THIRD PERSON
-        // =====================================
+
+        float yawRad =
+            cameraYaw * 3.14159f / 180.0f;
+
+        float pitchRad =
+            cameraPitch * 3.14159f / 180.0f;
+
+        float camX =
+            tankX +
+            cos(yawRad) *
+            cos(pitchRad) *
+            cameraDistance;
+
+        float camY =
+            sin(pitchRad) *
+            cameraDistance;
+
+        float camZ =
+            tankZ +
+            sin(yawRad) *
+            cos(pitchRad) *
+            cameraDistance;
 
         gluLookAt(
-            tankX + 18,
-            14,
-            tankZ + 18,
+            camX,
+            camY,
+            camZ,
 
             tankX,
-            1,
+            1.5f,
             tankZ,
 
             0,
@@ -1340,9 +1028,8 @@ void display()
     }
     else
     {
-        // =====================================
-   // FPS THEO THÁP PHÁO
-   // =====================================
+
+        // FPS THEO THÁP PHÁO
 
         float tankRad =
             tankAngle * 3.14159f / 180.0f;
@@ -1353,16 +1040,13 @@ void display()
         float cannonRad =
             cannonAngle * 3.14159f / 180.0f;
 
-        // =====================================
+
         // GÓC CUỐI
-        // =====================================
 
         float finalYaw =
             tankRad + turretRad;
 
-        // =====================================
         // VỊ TRÍ CAMERA
-        // =====================================
 
         float eyeX =
             tankX + cos(finalYaw) * 0.8f;
@@ -1373,10 +1057,7 @@ void display()
         float eyeZ =
             tankZ - sin(finalYaw) * 0.8f;
 
-        // =====================================
         // VECTOR HƯỚNG NHÌN
-        // =====================================
-
         float dirX =
             cos(finalYaw) * cos(cannonRad);
 
@@ -1386,9 +1067,8 @@ void display()
         float dirZ =
             -sin(finalYaw) * cos(cannonRad);
 
-        // =====================================
+
         // ĐIỂM NHÌN
-        // =====================================
 
         float centerX =
             eyeX + dirX * 20.0f;
@@ -1450,8 +1130,6 @@ void display()
 
     drawGround();
 
-    drawTarget();
-
     drawTank();
 
     drawBullets();
@@ -1461,14 +1139,12 @@ void display()
         drawCrosshair();
     }
 
-    drawMiniMap();
 
     glutSwapBuffers();
 }
 
-// ======================================================
+
 // KEYBOARD
-// ======================================================
 
 void keyboard(unsigned char key, int x, int y)
 {
@@ -1476,13 +1152,13 @@ void keyboard(unsigned char key, int x, int y)
     {
     case 'a':
 
-        turretAngle += 5;
+        turretAngle += 2;
 
         break;
 
     case 'd':
 
-        turretAngle -= 5;
+        turretAngle -= 2;
 
         break;
 
@@ -1520,13 +1196,11 @@ void keyboard(unsigned char key, int x, int y)
     glutPostRedisplay();
 }
 
-// ======================================================
 // SPECIAL KEYS
-// ======================================================
 
 void specialKeys(int key, int x, int y)
 {
-    float speed = 0.5f;
+    float speed = 0.25f;
 
     float rad =
         tankAngle * 3.14159f / 180.0f;
@@ -1551,13 +1225,13 @@ void specialKeys(int key, int x, int y)
 
     case GLUT_KEY_LEFT:
 
-        tankAngle += 5;
+        tankAngle += 2;
 
         break;
 
     case GLUT_KEY_RIGHT:
 
-        tankAngle -= 5;
+        tankAngle -= 2;
 
         break;
     }
@@ -1565,10 +1239,85 @@ void specialKeys(int key, int x, int y)
     glutPostRedisplay();
 }
 
-// ======================================================
-// UPDATE
-// ======================================================
+void mouseButton(
+    int button,
+    int state,
+    int x,
+    int y
+)
+{
+    if (button == GLUT_LEFT_BUTTON)
+    {
+        leftMouseDown =
+            (state == GLUT_DOWN);
+    }
 
+    if (button == GLUT_RIGHT_BUTTON)
+    {
+        rightMouseDown =
+            (state == GLUT_DOWN);
+    }
+
+    // GLUT cũ không có glutMouseWheelFunc().
+    // Trên Windows, con lăn chuột thường được GLUT báo qua button 3 và 4.
+    if (!firstPerson && state == GLUT_DOWN)
+    {
+        if (button == 3)       // lăn lên: zoom gần lại
+        {
+            cameraDistance -= 1.0f;
+        }
+        else if (button == 4)  // lăn xuống: zoom xa ra
+        {
+            cameraDistance += 1.0f;
+        }
+
+        if (cameraDistance < 5)
+            cameraDistance = 5;
+
+        if (cameraDistance > 50)
+            cameraDistance = 50;
+
+        glutPostRedisplay();
+    }
+
+    lastMouseX = x;
+
+    lastMouseY = y;
+}
+
+void mouseMotion(int x, int y)
+{
+    if (
+        leftMouseDown &&
+        rightMouseDown &&
+        !firstPerson
+        )
+    {
+        int dx =
+            x - lastMouseX;
+
+        int dy =
+            y - lastMouseY;
+
+        cameraYaw += dx * 0.4f;
+
+        cameraPitch -= dy * 0.3f;
+
+        if (cameraPitch > 80)
+            cameraPitch = 80;
+
+        if (cameraPitch < 10)
+            cameraPitch = 10;
+
+        glutPostRedisplay();
+    }
+
+    lastMouseX = x;
+
+    lastMouseY = y;
+}
+
+// UPDATE
 void update(int value)
 {
     updateBullets();
@@ -1578,10 +1327,7 @@ void update(int value)
     glutTimerFunc(16, update, 0);
 }
 
-// ======================================================
 // INIT
-// ======================================================
-
 void init()
 {
     glClearColor(
@@ -1610,9 +1356,7 @@ void init()
         loadTexture("data/sky.bmp");
 }
 
-// ======================================================
-// RESHAPE
-// ======================================================
+// Giúp hình ảnh không bị méo khi thay đổi kích thước cửa sổ.
 
 void reshape(int w, int h)
 {
@@ -1634,11 +1378,7 @@ void reshape(int w, int h)
 
     glMatrixMode(GL_MODELVIEW);
 }
-
-// ======================================================
 // MAIN
-// ======================================================
-
 int main(int argc, char** argv)
 {
     glutInit(&argc, argv);
@@ -1651,7 +1391,7 @@ int main(int argc, char** argv)
 
     glutInitWindowSize(1400, 800);
 
-    glutCreateWindow("Cartoon Tank");
+    glutCreateWindow("Nhóm 11");
 
     srand(time(0));
 
@@ -1664,6 +1404,12 @@ int main(int argc, char** argv)
     glutKeyboardFunc(keyboard);
 
     glutSpecialFunc(specialKeys);
+
+    glutMouseFunc(mouseButton);
+
+    glutMotionFunc(mouseMotion);
+
+    // Không dùng glutMouseWheelFunc vì GLUT cũ không hỗ trợ hàm này.
 
     glutTimerFunc(16, update, 0);
 
